@@ -5,6 +5,7 @@ import { useClube } from '../lib/clube'
 import { IconCartao, IconCheck } from '../ui/Icons'
 import { IcCarteira, IcDir, IcInfo, IcRelogio, IcTicket, IcEstrela } from '../ui/IconsV2'
 import { fotoDoPremio } from '../data/clube'
+import { BarraPremios } from '../ui/BarraPremios'
 import { TEMA } from '../data/tema'
 import { INTRO_KEY, IntroClube } from './IntroClube'
 
@@ -38,7 +39,7 @@ export function Clube({ ir }: Ir) {
       ) : (
         <div className="n2-saldo n2-in" style={{ '--i': 2 } as React.CSSProperties}>
           <div className="n2-saldo-topo"><IcCarteira /><b>{m.saldo}</b><span>pontos</span></div>
-          <div className="n2-barra" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={frac} aria-label="Progresso para a próxima recompensa"><i style={{ width: frac + '%' }} /></div>
+          <BarraPremios saldo={m.saldo} premios={v.premios} />
           <p>{proximo ? `Faltam ${Math.max(0, proximo.custo - m.saldo)} pontos para a próxima recompensa.` : 'Você já pode trocar qualquer prêmio.'}</p></div>
       )}
       <button className="n2-linha n2-in" style={{ '--i': 3 } as React.CSSProperties} onClick={() => setIntro(true)}><IcInfo /><span>Como funciona</span><IcDir /></button>

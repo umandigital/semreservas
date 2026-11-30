@@ -139,21 +139,20 @@ function Reel({ i, n, de, base, esgotado, qtd, ir }: { i: Item; n: number; de: n
       <div className="lateral">
         <div className="lat-i"><button onClick={() => curtir(i.id)} aria-pressed={curtido} aria-label={`${curtido ? 'Descurtir' : 'Curtir'} ${i.nome}. ${nCurtidas} curtidas`}><IcCoracao f={curtido} /></button><span className="n2-cont" aria-hidden="true">{nCurtidas}</span></div>
         <div className="lat-i"><button onClick={() => ir('/comentarios/' + i.id)} aria-label={`Comentários sobre ${i.nome}: ${nComent}`}><IcBalao /></button><span className="n2-cont" aria-hidden="true">{nComent}</span></div>
+        <div className="lat-i"><button onClick={enviar} aria-label={`Compartilhar ${i.nome}`}><IcEnviar /></button></div>
       </div>
       <div className="base">
         <div className="sombra">
           <div className="linha-nome"><h2>{i.nome}</h2><span className="preco">{brl(i.preco)}</span></div>
           <p className={aberto ? '' : 'desc1'}>{i.desc}</p>
-          {m && <small className="n2-nota">{m.nota.split('.')[0]} · {m.medidas}</small>}
           {aberto && <ul className="ingr">{i.ingredientes.map(x => <li key={x}>{x}</li>)}{i.tags?.map(t => <li key={t} className="tag">{t}</li>)}</ul>}
-          <div className="n2-links"><button className="link" style={{ textAlign: 'left', padding: 0 }} onClick={() => setAberto(!aberto)} aria-expanded={aberto}>{aberto ? 'Recolher' : 'Ver ingredientes'}</button><button className="link" onClick={enviar}><IcEnviar /> Compartilhar</button></div>
+          <div className="n2-mini">{m ? <small className="n2-nota">{m.nota.split('.')[0]} · {m.medidas}</small> : <span />}<button className="link n2-mais" onClick={() => setAberto(!aberto)} aria-expanded={aberto}>{aberto ? 'Menos' : 'Ingredientes'}</button></div>
         </div>
         {msgRa && <p className="status-ra" role="status">{msgRa}</p>}
         <div className="acao-reel">
           {m && <button className="sec cta-ar" disabled={!(ra || webxrAr) || esgotado} onClick={projetar} title={carregado && !ra && !webxrAr ? 'Disponível no celular' : undefined}><IcTela /> Projete na mesa</button>}
           <Acao i={i} esgotado={esgotado} qtd={qtd} curto={false} />
         </div>
-        {n < de && <div className="n2-desliza" aria-hidden="true"><IcCima />Deslize para ver mais</div>}
       </div>
     </article>
   )

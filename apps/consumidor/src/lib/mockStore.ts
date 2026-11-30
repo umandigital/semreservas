@@ -30,6 +30,8 @@ export function setQtd(id: string, q: number) {
   gravarSel({ ...s, qtd })
 }
 export const setObs = (id: string, t: string) => { const s = getSel(); gravarSel({ ...s, obs: { ...s.obs, [id]: t.slice(0, 120) } }) }
+/** Tira da seleção o que não existe mais no cardápio (prato desligado, id antigo): o selo do Pedido não conta o que não aparece. */
+export function podarSelecao(validos: (id: string) => boolean) { const s = getSel(); const ruins = Object.keys(s.qtd).filter(id => !validos(id)); if (!ruins.length) return; const qtd = { ...s.qtd }; ruins.forEach(id => delete qtd[id]); gravarSel({ ...s, qtd }) }
 export const limparSelecao = () => gravarSel({ qtd: {}, obs: {}, code: codigoCurto() })
 
 

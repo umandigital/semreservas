@@ -4,7 +4,8 @@ import { useMenuServidor } from './lib/hooks'
 import { IcEstrela, IcGarfo, IcInfo, IcInicio, IcPedido } from './ui/IconsV2'
 import { parseRoute } from './lib/route'
 import { abrirPlaca, carregarTenant, resolverPlaca } from './lib/supabase'
-import { avisar, useMembro, useSelecao, useToast } from './lib/mockStore'
+import { avisar, podarSelecao, useMembro, useSelecao, useToast } from './lib/mockStore'
+import { ITENS } from './data/cardapio'
 import { Home } from './screens/Home'
 import { Cardapio } from './screens/Cardapio'
 import { Pedido } from './screens/Pedido'
@@ -37,7 +38,8 @@ export function App() {
   const equipe = rota === '/equipe' || rota.startsWith('/equipe/')
 
   useEffect(() => { aplicarTema(); guardarIndicacao() }, [])
-  const clube = useClube(); useMenuServidor()
+  const clube = useClube(); const menuV = useMenuServidor()
+  useEffect(() => { podarSelecao(id => ITENS.some(x => x.id === id)) }, [menuV])   // seleção com prato que não existe mais (ou de outra conta neste aparelho) não conta no selo do Pedido
   // Voltou do login (Google ou código): quem ainda não completou o cadastro vai direto para "Falta só um passo"
   useEffect(() => {
     const v = clube.v; if (!v?.logado) return
@@ -69,7 +71,7 @@ export function App() {
   if (boot.fase === 'carregando') return <main className="centro"><p>Carregando…</p></main>
   if (boot.fase === 'placa-invalida') return <main className="centro"><h1>Placa indisponível</h1><p>Esta placa foi desativada. Chame um atendente.</p></main>
   if (!entrou) return <BoasVindas nome={boot.fase === 'ok' ? boot.nome : NOME_PADRAO} mesa={getMesa()} entrar={() => { try { sessionStorage.setItem('sr-entrou', '1') } catch { /* ignora */ } setEntrou(true) }} />
-  const total = Object.values(sel.qtd).reduce((a, b) => a + b, 0)
+  const total = Object.entries(sel.qtd).filter(([id]) => ITENS.some(x => x.id === id)).reduce((a, [, q]) => a + q, 0)
   const nome = boot.fase === 'ok' ? boot.nome : NOME_PADRAO
   const tela = (() => {
     if (rota === '/cardapio') return <Cardapio ir={ir} />

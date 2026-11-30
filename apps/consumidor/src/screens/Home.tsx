@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import { TEMA, type Slide } from '../data/tema'
 import { brl, ITENS } from '../data/cardapio'
 import { fotoDoPremio } from '../data/clube'
+import { BarraPremios } from '../ui/BarraPremios'
 import { statusChamado, type Status } from '../lib/api'
 import { chamadoAtual, limparChamadoAtual } from '../lib/atendimento'
 import { useSelecao } from '../lib/mockStore'
@@ -75,10 +76,10 @@ export function Home({ nome, ir }: { nome: string; ir: (r: string) => void }) {
     </section>
   )
 }
-const Slot = ({ i, onClick, icone, titulo, sub, cls = '', barra }: { i: number; onClick: () => void; icone: ReactNode; titulo: ReactNode; sub: ReactNode; cls?: string; barra?: number }) =>
+const Slot = ({ i, onClick, icone, titulo, sub, cls = '', barraNode }: { i: number; onClick: () => void; icone: ReactNode; titulo: ReactNode; sub: ReactNode; cls?: string; barraNode?: ReactNode }) =>
   <button className={'n2-faixa n2-slot n2-in ' + cls} style={{ '--i': i } as CSSProperties} onClick={onClick}>
     <span className="n2-faixa-t">{icone}{titulo}</span>
-    {barra != null && <span className="n2-barra" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={barra} aria-label="Progresso para o próximo prêmio"><i style={{ width: barra + '%' }} /></span>}
+    {barraNode}
     <span className="n2-faixa-c">{sub}<IcDir /></span>
   </button>
 
@@ -95,17 +96,15 @@ function useChamadoAberto() {
 
 /** O espaço de baixo da Início mostra UMA coisa, a mais útil agora: chamado aberto, prêmio ou giro esperando, seleção do pedido, pontos, ou o convite ao Clube. Altura fixa: a tela não rola. */
 function SlotHome({ ir, i, semConvite }: { ir: (r: string) => void; i: number; semConvite: boolean }) {
-  const v = useClube().v; const m = v?.membro; const chamado = useChamadoAberto(); const sel = useSelecao()
-  const linhas = ITENS.filter(x => sel.qtd[x.id]); const n = linhas.reduce((a, x) => a + sel.qtd[x.id], 0); const total = linhas.reduce((a, x) => a + x.preco * sel.qtd[x.id], 0)
-  const proximo = v?.premios.find(p => !m || p.custo > m.saldo); const extra = v?.extras.filter(e => e.status === 'available').sort((a, b) => a.validade - b.validade)[0]
+  const v = useClube().v; const m = v?.membro; const chamado = useChamadoAberto();
+    const proximo = v?.premios.find(p => !m || p.custo > m.saldo); const extra = v?.extras.filter(e => e.status === 'available').sort((a, b) => a.validade - b.validade)[0]
   if (chamado) return <Slot i={i} cls="n2-urgente" onClick={() => ir('/chamado/' + chamado.id)} icone={<IcCloche />} titulo={<b className="n2-t">{chamado.status === 'ACKNOWLEDGED' ? 'Garçom a caminho' : 'Chamado enviado'}</b>} sub={chamado.status === 'ACKNOWLEDGED' ? `Mesa ${chamado.mesa} · toque para acompanhar` : `Mesa ${chamado.mesa} · aguardando o garçom`} />
   if (m && extra) { const d = Math.ceil((extra.validade - Date.now()) / 86400000); return <Slot i={i} cls="n2-destaque" onClick={() => ir('/extra/' + extra.id)} icone={<IcEstrela f />} titulo={<b className="n2-t">Você tem um prêmio para trocar</b>} sub={`${extra.name} · ${d <= 1 ? 'vence amanhã' : `vence em ${d} dias`}`} /> }
   if (m && v?.roleta && v.roleta.grants > 0) return <Slot i={i} cls="n2-destaque" onClick={() => ir('/roleta')} icone={<IcRoleta />} titulo={<b className="n2-t">Você tem um giro na Roleta!</b>} sub="Toque para girar e ganhar um prêmio" />
   if (m && v?.aniv?.canClaim) return <Slot i={i} cls="n2-destaque" onClick={() => ir('/aniversario')} icone={<IcBolo />} titulo={<b className="n2-t">Seu presente de aniversário chegou</b>} sub="Toque para pegar o seu presente" />
-  if (n) return <Slot i={i} cls="n2-pedido" onClick={() => ir('/pedido')} icone={<IcPedido />} titulo={<><b>{n}</b><span>{n === 1 ? 'item escolhido' : 'itens escolhidos'}</span></>} sub={<>Total: {brl(total)} <span className="n2-ver">· Ver pedido</span></>} />
-  if (m) { const frac = proximo ? Math.min(100, Math.round((m.saldo / Math.max(1, proximo.custo)) * 100)) : 100
-    return <Slot i={i} onClick={() => ir('/clube')} icone={<IcCarteira />} titulo={<><b>{m.saldo}</b><span>pontos</span></>} barra={frac} sub={proximo ? `Faltam ${Math.max(0, proximo.custo - m.saldo)} pontos para ${proximo.nome.split(' (')[0]}` : 'Você já pode trocar qualquer prêmio'} /> }
-  if (semConvite) return <Slot i={i} onClick={() => ir('/clube')} icone={<IcCarteira />} titulo={<><b>0</b><span>pontos</span></>} barra={0} sub="Ganhe seus primeiros pontos ao entrar no Clube" />
+  const barra = (saldo: number, sub: string) => <Slot i={i} onClick={() => ir('/clube')} icone={<IcCarteira />} titulo={<><b>{saldo}</b><span>pontos</span></>} barraNode={<BarraPremios saldo={saldo} premios={v?.premios ?? []} />} sub={sub} />
+  if (m) return barra(m.saldo, proximo ? `Faltam ${Math.max(0, proximo.custo - m.saldo)} pontos para o próximo prêmio` : 'Você já pode trocar qualquer prêmio')
+  if (semConvite) return barra(0, 'Entre no Clube e comece a ganhar')
   return <Convite ir={ir} i={i} />
 }
 
