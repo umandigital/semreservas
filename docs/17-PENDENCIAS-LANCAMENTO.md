@@ -34,3 +34,7 @@ Lista viva do que falta antes de abrir o SemReservas GastroPub a clientes reais 
 
 ## Promoções (27/11/2026)
 - O banner da pizza de calabresa (25% off, só hoje) é **só exemplo** de demonstração. **Falta definir melhor as ações de promoção:** quem cria (painel do dono), prazo, a quem aparece, o que o toque faz, e se o desconto será aplicado pelo garçom ou pelo sistema (hoje o app **não aplica** desconto: não há integração com o caixa).
+
+## Portal Master (30/11/2026)
+- Etapa 1 (banco): migração `0019_master_base.sql` com papéis (admin, ops, support, finance, readonly), **MFA obrigatório no servidor (aal2)**, funções próprias e auditoria. Primeiro administrador: `seeds/master/criar-admin.sql`.
+- Falta: Etapa 2 (login, cadastro do aplicativo autenticador e menu, Visão geral) e Etapa 3 (Estabelecimentos, Módulos, Auditoria, Usuários do Master). **Módulos:** hoje só `waiter_call` é conferido pela API; ligar e desligar os demais ainda não muda o app (a Etapa 3 marca isso na tela).
