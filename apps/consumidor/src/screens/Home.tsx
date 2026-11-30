@@ -43,7 +43,7 @@ const Atalho = ({ icone, t, onClick, ponto, i }: { icone: ReactNode; t: string; 
 export function Home({ nome, ir }: { nome: string; ir: (r: string) => void }) {
   const mesa = getMesa(); const clube = useClube(); const cv = clube.v; const m = cv?.membro
   const mesaTxt = useMemo(() => mesa ? (/^\d+$/.test(mesa) ? mesa.padStart(2, '0') : mesa) : null, [mesa])
-  const slides = useMemo(() => { const hoje = new Date(); const hojeTxt = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`; return TEMA.ambiente.filter(x => (!x.ate || hojeTxt <= x.ate) && (!x.quem || x.quem === 'todos' || (x.quem === 'clube' ? !!m : !m))) }, [m])
+  const slides = useMemo(() => { const hoje = new Date(); const hojeTxt = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`; const ok = TEMA.ambiente.filter(x => (!x.ate || hojeTxt <= x.ate) && (!x.quem || x.quem === 'todos' || (x.quem === 'clube' ? !!m : !m))); return [...ok.filter(x => x.destaque), ...ok.filter(x => !x.destaque)] }, [m])
   const [ativo, setAtivo] = useState<Slide | null>(null)
   const temBannerClube = slides.some(x => x.rota === '/clube')   // com o banner do Clube no carrossel, o espaço de baixo não repete o convite
   const entrarOu = (rota: string) => () => ir(m ? rota : '/clube')   // roleta e aniversário são do Clube: quem ainda não entrou vê o convite
