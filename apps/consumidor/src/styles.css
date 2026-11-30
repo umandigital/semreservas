@@ -596,3 +596,6 @@ main { padding-bottom:104px; } main.cheio { padding-bottom:0; }
 
 /* banner do Clube no lugar da barra de pontos (quem ainda não é do Clube) */
 .n2-banner-clube { display:block; width:100%; padding:0; border:0; background:none; border-radius:22px; box-shadow:0 10px 24px rgba(0,0,0,.35); transition:transform .16s, filter .2s; } .n2-banner-clube img { display:block; width:100%; height:auto; } .n2-banner-clube:hover { transform:translateY(-3px); filter:brightness(1.06); } .n2-banner-clube:active { transform:scale(.98); }
+
+.n2-hero-dir { display:grid; gap:8px; justify-items:end; }
+.papel .nota { color:#6b4a52; }

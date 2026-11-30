@@ -3,6 +3,8 @@ import { TEMA, type Slide } from '../data/tema'
 import { brl, ITENS } from '../data/cardapio'
 import { fotoDoPremio } from '../data/clube'
 import { BarraPremios } from '../ui/BarraPremios'
+import { IconWifi } from '../ui/Icons'
+import { WifiInfo } from '../ui/Wifi'
 import { statusChamado, type Status } from '../lib/api'
 import { chamadoAtual, limparChamadoAtual } from '../lib/atendimento'
 import { useSelecao } from '../lib/mockStore'
@@ -44,7 +46,8 @@ export function Home({ nome, ir }: { nome: string; ir: (r: string) => void }) {
   const mesa = getMesa(); const clube = useClube(); const cv = clube.v; const m = cv?.membro
   const mesaTxt = useMemo(() => mesa ? (/^\d+$/.test(mesa) ? mesa.padStart(2, '0') : mesa) : null, [mesa])
   const slides = useMemo(() => { const hoje = new Date(); const hojeTxt = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`; const ok = TEMA.ambiente.filter(x => (!x.ate || hojeTxt <= x.ate) && (!x.quem || x.quem === 'todos' || (x.quem === 'clube' ? !!m : !m))); return ok }, [m])
-  const [ativo, setAtivo] = useState<Slide | null>(null)
+  const [ativo, setAtivo] = useState<Slide | null>(null); const [wifi, setWifi] = useState(false)
+  useEffect(() => { if (!wifi) return; const f = (e: KeyboardEvent) => { if (e.key === 'Escape') setWifi(false) }; addEventListener('keydown', f); return () => removeEventListener('keydown', f) }, [wifi])
   const entrarOu = (rota: string) => () => ir(m ? rota : '/clube')   // roleta e aniversário são do Clube: quem ainda não entrou vê o convite
   return (
     <section className="home n2-home">
@@ -52,10 +55,13 @@ export function Home({ nome, ir }: { nome: string; ir: (r: string) => void }) {
         <Carrossel fotos={slides} ir={ir} aoMudar={setAtivo} />
         <div className="n2-hero-topo">
           <img className="n2-logo" src={import.meta.env.BASE_URL + TEMA.logoTransp} alt={nome} />
-          {mesaTxt && <button className="n2-mesa" onClick={() => ir('/chamar')} aria-label={`Mesa ${mesaTxt}. Trocar de mesa`}><IconMesa /> Mesa {mesaTxt} <IcBaixo /></button>}
+          <div className="n2-hero-dir">
+            {mesaTxt && <button className="n2-mesa" onClick={() => ir('/chamar')} aria-label={`Mesa ${mesaTxt}. Trocar de mesa`}><IconMesa /> Mesa {mesaTxt} <IcBaixo /></button>}
+            <button className="n2-mesa" onClick={() => setWifi(true)} aria-label="Ver a rede e a senha do Wi-Fi"><IconWifi /> Wi-Fi</button></div>
         </div>
         <div className="n2-hero-nome" aria-hidden="true"><b>{TEMA.heroTitulo}</b><span>{TEMA.heroSub}</span></div>
       </div>
+      {wifi && <div className="aviso-premio" role="dialog" aria-modal="true" aria-label="Wi-Fi do restaurante" onClick={() => setWifi(false)}><div className="papel" onClick={e => e.stopPropagation()}><h2>Wi-Fi do restaurante</h2><WifiInfo /><button className="primario grande" onClick={() => setWifi(false)}>Fechar</button></div></div>}
       <div className="n2-corpo">
         <button className="n2-explorar n2-in" style={{ '--i': 1 } as CSSProperties} onClick={() => ir('/cardapio')}>Explorar cardápio <IcSeta /></button>
         <div className="n2-duo">
