@@ -599,3 +599,5 @@ main { padding-bottom:104px; } main.cheio { padding-bottom:0; }
 
 .n2-hero-dir { display:grid; gap:8px; justify-items:end; }
 .papel .nota { color:#6b4a52; }
+
+.n2-info { pointer-events:none; }   /* a mesa só informa: não é botão */

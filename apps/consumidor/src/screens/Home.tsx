@@ -10,7 +10,7 @@ import { chamadoAtual, limparChamadoAtual } from '../lib/atendimento'
 import { useSelecao } from '../lib/mockStore'
 import { useClube } from '../lib/clube'
 import { getMesa } from '../lib/router'
-import { IcCarteira, IcDir, IcPedido, IcBolo, IcCloche, IcClube, IcFoto, IcG, IcEstrela, IcInsta, IcRoleta, IcSeta, IcBaixo } from '../ui/IconsV2'
+import { IcCarteira, IcDir, IcPedido, IcBolo, IcCloche, IcClube, IcFoto, IcG, IcEstrela, IcInsta, IcRoleta, IcSeta } from '../ui/IconsV2'
 
 const reduz = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches } catch { return false } }
 
@@ -56,7 +56,7 @@ export function Home({ nome, ir }: { nome: string; ir: (r: string) => void }) {
         <div className="n2-hero-topo">
           <img className="n2-logo" src={import.meta.env.BASE_URL + TEMA.logoTransp} alt={nome} />
           <div className="n2-hero-dir">
-            {mesaTxt && <button className="n2-mesa" onClick={() => ir('/chamar')} aria-label={`Mesa ${mesaTxt}. Trocar de mesa`}><IconMesa /> Mesa {mesaTxt} <IcBaixo /></button>}
+            {mesaTxt && <span className="n2-mesa n2-info"><IconMesa /> Mesa {mesaTxt}</span>}
             <button className="n2-mesa" onClick={() => setWifi(true)} aria-label="Ver a rede e a senha do Wi-Fi"><IconWifi /> Wi-Fi</button></div>
         </div>
         <div className="n2-hero-nome" aria-hidden="true"><b>{TEMA.heroTitulo}</b><span>{TEMA.heroSub}</span></div>
