@@ -43,9 +43,8 @@ const Atalho = ({ icone, t, onClick, ponto, i }: { icone: ReactNode; t: string; 
 export function Home({ nome, ir }: { nome: string; ir: (r: string) => void }) {
   const mesa = getMesa(); const clube = useClube(); const cv = clube.v; const m = cv?.membro
   const mesaTxt = useMemo(() => mesa ? (/^\d+$/.test(mesa) ? mesa.padStart(2, '0') : mesa) : null, [mesa])
-  const slides = useMemo(() => { const hoje = new Date(); const hojeTxt = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`; const ok = TEMA.ambiente.filter(x => (!x.ate || hojeTxt <= x.ate) && (!x.quem || x.quem === 'todos' || (x.quem === 'clube' ? !!m : !m))); return [...ok.filter(x => x.destaque), ...ok.filter(x => !x.destaque)] }, [m])
+  const slides = useMemo(() => { const hoje = new Date(); const hojeTxt = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`; const ok = TEMA.ambiente.filter(x => (!x.ate || hojeTxt <= x.ate) && (!x.quem || x.quem === 'todos' || (x.quem === 'clube' ? !!m : !m))); return ok }, [m])
   const [ativo, setAtivo] = useState<Slide | null>(null)
-  const temBannerClube = slides.some(x => x.rota === '/clube')   // com o banner do Clube no carrossel, o espaço de baixo não repete o convite
   const entrarOu = (rota: string) => () => ir(m ? rota : '/clube')   // roleta e aniversário são do Clube: quem ainda não entrou vê o convite
   return (
     <section className="home n2-home">
@@ -71,7 +70,7 @@ export function Home({ nome, ir }: { nome: string; ir: (r: string) => void }) {
           <Atalho i={8} icone={<IcRoleta />} t="Roleta do Chef" onClick={entrarOu('/roleta')} ponto={!!cv?.roleta && cv.roleta.grants > 0} />
           <Atalho i={9} icone={<IcBolo />} t="Meu aniversário" onClick={entrarOu('/aniversario')} ponto={!!cv?.aniv?.canClaim} />
         </div>
-        <SlotHome ir={ir} i={10} semConvite={temBannerClube} />
+        <SlotHome ir={ir} i={10} />
       </div>
     </section>
   )
@@ -95,7 +94,7 @@ function useChamadoAberto() {
 }
 
 /** O espaço de baixo da Início mostra UMA coisa, a mais útil agora: chamado aberto, prêmio ou giro esperando, seleção do pedido, pontos, ou o convite ao Clube. Altura fixa: a tela não rola. */
-function SlotHome({ ir, i, semConvite }: { ir: (r: string) => void; i: number; semConvite: boolean }) {
+function SlotHome({ ir, i }: { ir: (r: string) => void; i: number }) {
   const v = useClube().v; const m = v?.membro; const chamado = useChamadoAberto();
     const proximo = v?.premios.find(p => !m || p.custo > m.saldo); const extra = v?.extras.filter(e => e.status === 'available').sort((a, b) => a.validade - b.validade)[0]
   if (chamado) return <Slot i={i} cls="n2-urgente" onClick={() => ir('/chamado/' + chamado.id)} icone={<IcCloche />} titulo={<b className="n2-t">{chamado.status === 'ACKNOWLEDGED' ? 'Garçom a caminho' : 'Chamado enviado'}</b>} sub={chamado.status === 'ACKNOWLEDGED' ? `Mesa ${chamado.mesa} · toque para acompanhar` : `Mesa ${chamado.mesa} · aguardando o garçom`} />
@@ -104,12 +103,12 @@ function SlotHome({ ir, i, semConvite }: { ir: (r: string) => void; i: number; s
   if (m && v?.aniv?.canClaim) return <Slot i={i} cls="n2-destaque" onClick={() => ir('/aniversario')} icone={<IcBolo />} titulo={<b className="n2-t">Seu presente de aniversário chegou</b>} sub="Toque para pegar o seu presente" />
   const barra = (saldo: number, sub: string) => <Slot i={i} onClick={() => ir('/clube')} icone={<IcCarteira />} titulo={<><b>{saldo}</b><span>pontos</span></>} barraNode={<BarraPremios saldo={saldo} premios={v?.premios ?? []} />} sub={sub} />
   if (m) return barra(m.saldo, proximo ? `Faltam ${Math.max(0, proximo.custo - m.saldo)} pontos para o próximo prêmio` : 'Você já pode trocar qualquer prêmio')
-  if (semConvite) return barra(0, 'Entre no Clube e comece a ganhar')
   return <Convite ir={ir} i={i} />
 }
 
 /** Convite ao Clube (quem ainda não entrou). Usa o banner do restaurante se houver; sem ele, desenha com os prêmios e os pontos reais. */
 function Convite({ ir, i }: { ir: (r: string) => void; i: number }) {
+  if (TEMA.bannerClube) return <button className="n2-banner-clube n2-in" style={{ '--i': i } as CSSProperties} onClick={() => ir('/clube')}><img src={import.meta.env.BASE_URL + TEMA.bannerClube} alt="Clube de benefícios: junte pontos, troque por prêmios, aproveite. Toque para entrar." /></button>
   const v = useClube().v; const premios = (v?.premios ?? []).slice(0, 3)
   const pts = (v?.regras ?? []).filter(r => r.action === 'signup' || r.action === 'profile_complete').reduce((a, r) => a + r.points, 0)
   const banner = TEMA.bannerClube
