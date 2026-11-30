@@ -583,3 +583,7 @@ main { padding-bottom:104px; } main.cheio { padding-bottom:0; }
 .n2-slot { height:136px; padding:10px 14px 8px; } .n2-slot .n2-faixa-c { font-size:.9rem; white-space:nowrap; } .n2-slot .n2-faixa-c svg { flex:none; } .n2-hero { min-height:176px; }
 .n2-slot .n2-faixa-t b { font-size:1.7rem; }
 .n2-slot { height:146px; }
+
+/* Portal Master: mesma base do painel do dono, com cor própria para ninguém confundir */
+.painel.master { --pac:#3a4bd0; } .painel.master .painel-nav { background:#161a30; } .painel.master .painel-nav nav button.on { background:#2b3470; } .painel.master .painel-nav nav button:disabled { opacity:.45; cursor:default; }
+.master-cartao { max-width:440px; } .master-cartao ol { padding-left:1.2rem; }

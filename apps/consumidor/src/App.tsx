@@ -29,6 +29,7 @@ import { TEMA, aplicarTema } from './data/tema'
 import { guardarIndicacao, useClube } from './lib/clube'
 import { IconGarfoFaca, IconCartao, IconHome, IconInfo, IconPrancheta, IconSino } from './ui/Icons'
 
+const Master = lazy(() => import('./screens/Master'))   // portal da plataforma: código só baixa quem abre #/master
 const Dono = lazy(() => import('./screens/Dono'))   // código do dashboard só baixa quem abre #/dono
 type Boot = { fase: 'carregando' } | { fase: 'ok'; nome: string } | { fase: 'placa-invalida' } | { fase: 'erro'; msg: string }
 const NOME_PADRAO = 'SemReservas GastroPub'
@@ -67,6 +68,7 @@ export function App() {
   }, [])
 
   if (equipe) return <Equipe tokenUrl={rota.slice(8) || undefined} />
+  if (rota === '/master') return <Suspense fallback={<main className="centro"><p>Carregando…</p></main>}><Master /></Suspense>
   if (rota === '/dono') return <Suspense fallback={<main className="centro"><p>Carregando…</p></main>}><Dono /></Suspense>
   if (boot.fase === 'carregando') return <main className="centro"><p>Carregando…</p></main>
   if (boot.fase === 'placa-invalida') return <main className="centro"><h1>Placa indisponível</h1><p>Esta placa foi desativada. Chame um atendente.</p></main>
