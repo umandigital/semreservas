@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
 """Gera o GLB do "Doce teste": prato de cerâmica de 20 cm + doce em formato de grão de café coberto de cacau + farofa.
 Modelo procedural (não é fotogrametria): formas medidas pelas fotos e a foto de cima aplicada como textura do doce.
-Uso: python3 -I tools/modelos/gerar-doce-teste.py <foto_de_cima.jpg> <saida.glb>
+Uso: python3 -I tools/modelos/gerar-doce-teste.py <foto_de_cima.jpg> <foto_de_lado_estudio> <saida.glb>
+Sem mesa: só o prato, o doce e a farofa entram no modelo; das fotos usa-se apenas o recorte do doce.
 """
 import io, json, math, struct, sys
 import numpy as np
 from PIL import Image, ImageFilter
 
-FOTO, SAIDA = sys.argv[1], sys.argv[2]
+FOTO, LADO, SAIDA = sys.argv[1], sys.argv[2], sys.argv[3]
 rng = np.random.default_rng(7)
 
-# ── medidas reais (m) tiradas da foto de cima: prato 920 px = 20 cm ──
-R_PRATO, ALT_PRATO, FUNDO = 0.100, 0.018, 0.005      # raio, altura da borda, espessura do fundo
+# ── medidas reais (m): foto de cima (prato 940 px = 20 cm) e fotos de lado no estúdio (prato 1308 px = 20 cm) ──
+R_PRATO, ALT_PRATO, FUNDO = 0.100, 0.020, 0.005      # raio, altura da borda, espessura do fundo
 DOCE_A, DOCE_B, DOCE_H = 0.042, 0.031, 0.034         # semi-eixos (8,4 × 6,2 cm) e altura
 
 def normais(v, f):
@@ -44,12 +45,12 @@ def prato():
 
 # ── doce: grão de café (elipse com laterais arredondadas, topo cheio e o sulco em S) ──
 def doce():
-    nr, nt = 46, 140; v, uv = [], []
+    nr, nt = 64, 160; v, uv = [], []
     for j in range(nr):
-        s = j / (nr - 1)
+        s = 1 - (1 - j / (nr - 1)) ** 1.8                                # mais anéis perto da lateral (sem estrias)
         for i in range(nt):
             t = 2 * np.pi * i / nt; x, y = s * math.cos(t), s * math.sin(t)
-            h = (max(0.0, 1 - s ** 3.4)) ** (1 / 3.0)
+            h = (max(0.0, 1 - s ** 3.0)) ** (1 / 2.6)                       # laterais bojudas e arredondadas (vista de lado)
             curva = .16 * math.sin(math.pi * x * .9)                       # sulco em S ao longo do comprimento
             sulco = .16 * math.exp(-((y - curva) / .11) ** 2) * max(0.0, 1 - x * x) ** 1.4
             ondula = .006 * math.sin(3 * t + 1.3)                         # o doce é feito à mão: não é perfeito
@@ -75,23 +76,30 @@ def farofa():
     v = np.vstack(vs).astype(np.float32); return v, np.zeros((len(v), 2), np.float32), np.vstack(fs).astype(np.uint32)
 
 def tex_doce():
-    foto = Image.open(FOTO).convert('RGB')
-    # fundo: um pedaço liso do cacau do próprio doce, espelhado até cobrir tudo (vai para as laterais)
-    t = foto.crop((885, 715, 965, 795)); tile = Image.new('RGB', (160, 160)); tile.paste(t, (0, 0)); tile.paste(t.transpose(0), (80, 0)); tile.paste(t.transpose(1), (0, 80)); tile.paste(t.transpose(0).transpose(1), (80, 80))
+    # laterais: cacau fino da foto de estúdio (fundo cinza fica de fora), sem a sombra da luz, espelhado até cobrir tudo
+    lado = Image.open(LADO).convert('RGB').crop((620, 560, 900, 625))
+    a = np.asarray(lado).astype(np.float32); luz = np.asarray(lado.filter(ImageFilter.GaussianBlur(25))).astype(np.float32)
+    a = a - luz + luz.reshape(-1, 3).mean(0); t = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+    w, h = t.size; tile = Image.new('RGB', (2 * w, 2 * h)); tile.paste(t, (0, 0)); tile.paste(t.transpose(0), (w, 0)); tile.paste(t.transpose(1), (0, h)); tile.paste(t.transpose(0).transpose(1), (w, h))
     base = Image.new('RGB', (1024, 1024))
-    for y in range(0, 1024, 160):
-        for x in range(0, 1024, 160): base.paste(tile, (x, y))
-    # topo: a foto de cima do doce (com o sulco), encaixada no centro e com borda suave
-    topo = foto.crop((857, 608, 1245, 895)).resize((820, 820), Image.LANCZOS)
-    m = Image.new('L', (820, 820), 0); from PIL import ImageDraw; ImageDraw.Draw(m).ellipse((40, 40, 780, 780), fill=255); m = m.filter(ImageFilter.GaussianBlur(28))
+    for y in range(0, 1024, 2 * h):
+        for x in range(0, 1024, 2 * w): base.paste(tile, (x, y))
+    # topo: só o doce recortado da foto de cima (com o sulco); a mesa de madeira não entra
+    topo = Image.open(FOTO).convert('RGB').crop((563, 416, 967, 714)).resize((820, 820), Image.LANCZOS)
+    m = Image.new('L', (820, 820), 0); from PIL import ImageDraw; ImageDraw.Draw(m).ellipse((50, 50, 770, 770), fill=255); m = m.filter(ImageFilter.GaussianBlur(30))
+    lisa = np.asarray(topo).astype(np.float32); tom = np.asarray(base).reshape(-1, 3).mean(0) / lisa.reshape(-1, 3).mean(0)
+    topo = Image.fromarray(np.clip(lisa * tom, 0, 255).astype(np.uint8))       # mesmo tom das laterais (a foto de cima tem luz amarela)
     base.paste(topo, (102, 102), m)
     a = np.asarray(base).astype(np.float32); cinza = a.mean(2, keepdims=True)
-    a = (cinza + (a - cinza) * 0.8) * 0.66                                       # a luz do render já ilumina: tira o brilho e o excesso de laranja da foto
+    a = (cinza + (a - cinza) * 0.78) * 0.78                                       # a luz do render já ilumina: tira o brilho da foto
     return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
 
 def tex_prato():
     n = 1024; base = np.zeros((n, n, 3), np.float32) + [44, 26, 21]
     ruido = rng.normal(0, 1, (n, n)); base += (ruido[..., None] * 3)
+    yy, xx = np.mgrid[0:n, 0:n]; r = np.hypot(xx - n / 2, yy - n / 2) / (n / 2)
+    bronze = np.clip((r - .975) / .02, 0, 1)[..., None] * .7                     # filete de bronze na beirada (fotos de estúdio)
+    base = base * (1 - bronze) + (np.array([92, 62, 42]) + ruido[..., None] * 4) * bronze
     pont = rng.random((n, n)) > .992; base[pont] = [120, 82, 60]                 # pintinhas do esmalte
     im = Image.fromarray(np.clip(base, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(.6)); return im
 
@@ -120,7 +128,7 @@ g = {'asset': {'version': '2.0', 'generator': 'SemReservas gerar-doce-teste'}, '
      'images': [{'bufferView': img_prato, 'mimeType': 'image/jpeg'}, {'bufferView': img_doce, 'mimeType': 'image/jpeg'}],
      'samplers': [{'magFilter': 9729, 'minFilter': 9987, 'wrapS': 33071, 'wrapT': 33071}], 'textures': [{'source': 0, 'sampler': 0}, {'source': 1, 'sampler': 0}],
      'materials': [
-        {'name': 'ceramica', 'pbrMetallicRoughness': {'baseColorTexture': {'index': 0}, 'metallicFactor': 0.0, 'roughnessFactor': 0.38}},
+        {'name': 'ceramica', 'pbrMetallicRoughness': {'baseColorTexture': {'index': 0}, 'metallicFactor': 0.0, 'roughnessFactor': 0.6}},
         {'name': 'cacau', 'pbrMetallicRoughness': {'baseColorTexture': {'index': 1}, 'metallicFactor': 0.0, 'roughnessFactor': 0.98}},
         {'name': 'farofa', 'pbrMetallicRoughness': {'baseColorFactor': [0.10, 0.045, 0.025, 1], 'metallicFactor': 0.0, 'roughnessFactor': 1.0}}]}
 while len(bin_) % 4: bin_.append(0)
